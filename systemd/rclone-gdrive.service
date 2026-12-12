@@ -1,0 +1,32 @@
+[Unit]
+Description=Rclone Google Drive Mount (Optimized On-Demand)
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=notify
+TimeoutStartSec=infinity
+TimeoutStopSec=2min
+ExecStart=/home/linuxbrew/.linuxbrew/bin/rclone mount gdrive: %h/GoogleDrive \
+  --config %h/.config/rclone/rclone.conf \
+  --vfs-cache-mode full \
+  --vfs-cache-max-size 20G \
+  --vfs-cache-max-age 168h \
+  --vfs-fast-fingerprint \
+  --vfs-read-chunk-size 8M \
+  --vfs-read-chunk-size-limit 256M \
+  --vfs-write-back 5s \
+  --buffer-size 16M \
+  --dir-cache-time 96h \
+  --poll-interval 15s \
+  --rc \
+  --rc-addr 127.0.0.1:5572 \
+  --rc-no-auth
+ExecStartPost=-/home/linuxbrew/.linuxbrew/bin/rclone rc vfs/refresh recursive=true --rc-addr 127.0.0.1:5572 _async=true
+ExecStop=/usr/bin/fusermount3 -uz %h/GoogleDrive
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target
